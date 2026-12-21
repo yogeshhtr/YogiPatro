@@ -68,6 +68,8 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         PatroWidget.updateAll(this)
+        StatusDate.update(this)
+        if (tab == 4) show(4)   // back from the phone's notification settings
     }
 
     @Deprecated("Deprecated in Java")
@@ -531,6 +533,30 @@ class MainActivity : AppCompatActivity() {
         c.addView(choice(t("बिहान ७ बजे पर्वको सूचना", "Festival notice at 7 am"), listOf(t("हो", "On"), t("होइन", "Off")),
             if (Prefs.festNotify) 0 else 1) { Store.setBool("fest_notify", it == 0); show(4) })
         col.addView(c)
+        val n = card()
+        n.addView(label(t("सूचना प्यानलमा मिति र समय", "Date and time in the notification panel"), 15f, C.TEXT, true))
+        n.addView(choice(t("सधैं देखाउने", "Always show"), listOf(t("हो", "On"), t("होइन", "Off")), if (StatusDate.on) 0 else 1) {
+            setStatusDate(it == 0)
+        })
+        if (StatusDate.on && !StatusDate.allowed(this)) n.addView(label(t("⚠ सूचना बन्द छ। खोल्न यहाँ छुनुहोस्।",
+            "⚠ Notifications are off for Yogi Patro. Tap here to turn them on."), 14f, C.RED).apply {
+            setPadding(0, dp(8), 0, dp(4)); setOnClickListener { openNotificationSettings() }
+        })
+        n.addView(label(t("माथिबाट तल तान्दा आजको मिति, तिथि र नेपाली समय देखिन्छ।",
+            "Pull down from the top to see today's date, tithi and Nepal time."), 13f, C.SUB).lin(t = dp(6)))
+        if (Build.VERSION.SDK_INT >= 24) {
+            n.addView(label(t("कन्ट्रोल प्यानलको बटन", "Control panel button"), 13f, C.SUB, true).lin(t = dp(12), b = dp(4)))
+            if (Build.VERSION.SDK_INT >= 33) n.addView(chip(t("＋ कन्ट्रोल प्यानलमा थप्नुहोस्", "＋ Add to control panel"), true) {
+                try {
+                    getSystemService(android.app.StatusBarManager::class.java).requestAddTileService(
+                        android.content.ComponentName(this, PatroTile::class.java), "Yogi Patro",
+                        android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_stat), mainExecutor) {}
+                } catch (_: Exception) {}
+            })
+            n.addView(label(t("वा आफैं: कन्ट्रोल प्यानल खोल्नुहोस् → ✏ सम्पादन → Yogi Patro तान्नुहोस्।",
+                "Or by hand: open the control panel → ✏ Edit → drag in Yogi Patro."), 13f, C.SUB).lin(t = dp(4)))
+        }
+        col.addView(n)
         val w = card()
         w.addView(label(t("होम स्क्रिन विजेट", "Home-screen widget"), 15f, C.TEXT, true))
         w.addView(label(t("होम स्क्रिनमा थिच्नुहोस् → विजेट → Yogi Patro। तीन किसिम: सानो मिति, आज + आउँदो पर्व, र पूरा महिना।",
@@ -547,8 +573,36 @@ class MainActivity : AppCompatActivity() {
         col.addView(a)
     }
 
+    /** the permanent date and time in the notification panel */
+    private fun setStatusDate(on: Boolean) {
+        Store.setBool("status_date", on)
+        if (on && !StatusDate.allowed(this)) {
+            if (Build.VERSION.SDK_INT >= 33 && !Store.bool("asked_status", false)) {
+                Store.setBool("asked_status", true)
+                requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 2)
+            } else openNotificationSettings()
+        }
+        StatusDate.update(this)
+        show(tab)
+    }
+
+    private fun openNotificationSettings() {
+        toast(t("Yogi Patro का सूचना खोल्नुहोस्", "Turn on notifications for Yogi Patro"))
+        val i = if (Build.VERSION.SDK_INT >= 26)
+            Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)
+        else Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:$packageName"))
+        try { startActivity(i) } catch (_: Exception) {}
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        StatusDate.update(this)
+        show(tab)
+    }
+
     private fun refreshAll() {
         PatroWidget.updateAll(this)
+        StatusDate.update(this)
         show(tab)
     }
 

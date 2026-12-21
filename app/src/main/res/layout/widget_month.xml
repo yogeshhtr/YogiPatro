@@ -5,7 +5,7 @@
     android:layout_height="match_parent"
     android:background="@drawable/widget_bg"
     android:orientation="vertical"
-    android:padding="12dp">
+    android:padding="10dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -14,20 +14,24 @@
         android:orientation="horizontal">
 
         <TextView
+            android:ellipsize="end"
+            android:maxLines="1"
             android:id="@+id/w_m_title"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:textColor="#FFFFF7EE"
-            android:textSize="18sp"
+            android:textSize="22sp"
             android:textStyle="bold" />
 
         <TextView
+            android:ellipsize="end"
+            android:maxLines="1"
             android:id="@+id/w_m_sub"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textColor="#FFB9A79C"
-            android:textSize="12sp" />
+            android:textSize="15sp" />
     </LinearLayout>
 
     <ImageView

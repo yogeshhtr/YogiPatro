@@ -23,6 +23,8 @@
   * a small date
   * today with the next festival
   * the whole month
+* **Date and time in the notification panel** (optional): today's date, tithi and Nepal time, always there when you pull down. No background service.
+* **Control panel tile**: the date and time as a Quick Settings button.
 * **Weekly holiday**: Saturday, or Saturday and Sunday.
 * **Text size**: normal, large or extra large.
 * Nepali or English, with Nepali or Western digits.

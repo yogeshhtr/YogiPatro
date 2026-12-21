@@ -68,6 +68,9 @@ object Events {
 class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         Store.init(ctx)
+        val pending = goAsync()
+        StatusDate.update(ctx) { try { pending.finish() } catch (_: Exception) {} }
+        if (intent.action == ACTION_AGAIN) return
         when (intent.action) {
             ACTION_MORNING -> morning(ctx)
             ACTION_MIDNIGHT -> PatroWidget.updateAll(ctx)
@@ -92,6 +95,8 @@ class AlarmReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_MORNING = "com.yogi.patro.MORNING"
         const val ACTION_MIDNIGHT = "com.yogi.patro.MIDNIGHT"
+        /** the date notice was swiped away */
+        const val ACTION_AGAIN = "com.yogi.patro.AGAIN"
         private const val CHANNEL = "days"
 
         fun notify(ctx: Context, title: String, text: String) {
@@ -118,7 +123,8 @@ class AlarmReceiver : BroadcastReceiver() {
         fun schedule(ctx: Context) {
             val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
             am.set(AlarmManager.RTC_WAKEUP, next(7, 0), pi(ctx, ACTION_MORNING, 1))
-            am.set(AlarmManager.RTC, next(0, 1), pi(ctx, ACTION_MIDNIGHT, 2))
+            // a short window, so the date never stays on yesterday for long
+            am.setWindow(AlarmManager.RTC, next(0, 0), 10 * 60 * 1000L, pi(ctx, ACTION_MIDNIGHT, 2))
         }
 
         private fun pi(ctx: Context, action: String, code: Int): PendingIntent =
